@@ -31,27 +31,21 @@ from metrics import (
 )
 from models import Event, EventResponse
 
-# -----------------------------------------------------------------------------
-# Logging
-# -----------------------------------------------------------------------------
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger("event-logger-api")
 
-# -----------------------------------------------------------------------------
-# FastAPI app
-# -----------------------------------------------------------------------------
+
 app = FastAPI(
     title="Event Logger Service",
     description="API for logging application events via RabbitMQ with authentication and monitoring.",
     version="2.0.0",
 )
 
-# -----------------------------------------------------------------------------
-# RabbitMQ setup
-# -----------------------------------------------------------------------------
+
 rabbitmq_connection: Optional[pika.BlockingConnection] = None
 rabbitmq_channel: Optional[pika.adapters.blocking_connection.BlockingChannel] = None
 
@@ -141,9 +135,8 @@ def publish_event_to_queue(event_data: Dict[str, Any]):
         )
 
 
-# -----------------------------------------------------------------------------
 # MongoDB setup (for GET /events)
-# -----------------------------------------------------------------------------
+
 try:
     mongo_client = MongoClient(
         host=config.MONGODB_HOST,
@@ -179,9 +172,8 @@ class StoredEvent(BaseModel):
     createdBy: Optional[str] = None
 
 
-# -----------------------------------------------------------------------------
 # Startup / Shutdown
-# -----------------------------------------------------------------------------
+
 @app.on_event("startup")
 async def on_startup():
     """
@@ -219,9 +211,8 @@ async def on_shutdown():
         logger.warning("Error closing MongoDB client: %s", str(exc))
 
 
-# -----------------------------------------------------------------------------
 # Health endpoints
-# -----------------------------------------------------------------------------
+
 @app.get("/", tags=["Health"])
 async def root():
     """
@@ -268,9 +259,8 @@ async def health_check():
         )
 
 
-# -----------------------------------------------------------------------------
 # Events
-# -----------------------------------------------------------------------------
+
 @app.post("/events", response_model=EventResponse, tags=["Events"])
 async def create_event(event: Event, username: str = Depends(authenticate_user)):
     """
@@ -281,13 +271,12 @@ async def create_event(event: Event, username: str = Depends(authenticate_user))
     start_time = time.time()
 
     try:
-        # Metrics: increment created count
+        
         events_created_total.labels(source=event.source, type=event.type).inc()
 
-        # Generate unique event ID
+    
         event_id = str(uuid.uuid4())
 
-        # Build payload to send to RabbitMQ
         if isinstance(event.timestamp, datetime):
             ts_str = event.timestamp.isoformat()
         else:
@@ -303,12 +292,11 @@ async def create_event(event: Event, username: str = Depends(authenticate_user))
             "createdBy": username,
         }
 
-        # Publish to RabbitMQ
+      
         publish_event_to_queue(event_data)
         events_queued_total.inc()
         logger.info("Event queued successfully by %s: %s", username, event_id)
 
-        # Observe request duration
         api_request_duration.labels(endpoint="/events", method="POST").observe(
             time.time() - start_time
         )
@@ -335,7 +323,7 @@ async def list_events(
     limit: int = Query(100, ge=1, le=1000, description="Max events to return"),
 ):
     """
-    List stored events from MongoDB (BONUS endpoint).
+    List stored events from MongoDB .
 
     Requires HTTP Basic Authentication.
     """
@@ -390,9 +378,8 @@ async def list_events(
         )
 
 
-# -----------------------------------------------------------------------------
 # Monitoring
-# -----------------------------------------------------------------------------
+
 @app.get("/stats", tags=["Monitoring"])
 async def get_stats(username: str = Depends(authenticate_user)):
     """
@@ -429,10 +416,6 @@ async def metrics():
     """
     return get_metrics()
 
-
-# -----------------------------------------------------------------------------
-# Dev entry point
-# -----------------------------------------------------------------------------
 if __name__ == "__main__":
     import uvicorn
 

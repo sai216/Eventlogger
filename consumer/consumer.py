@@ -43,13 +43,13 @@ class EventConsumer:
                 self.rabbitmq_connection = pika.BlockingConnection(parameters)
                 self.rabbitmq_channel = self.rabbitmq_connection.channel()
                 
-                # Declare queue (idempotent)
+            
                 self.rabbitmq_channel.queue_declare(
                     queue=config.RABBITMQ_QUEUE,
                     durable=True
                 )
                 
-                # Set QoS - process one message at a time
+              
                 self.rabbitmq_channel.basic_qos(prefetch_count=1)
                 
                 logger.info("Successfully connected to RabbitMQ")
@@ -113,34 +113,34 @@ class EventConsumer:
     def process_event(self, ch, method, properties, body):
         """Process individual event from queue"""
         try:
-            # Parse event data
+         
             event_data = json.loads(body)
             logger.info(f"Processing event: {event_data.get('eventId', 'unknown')}")
             
-            # Validate event structure
+           
             self.validate_event(event_data)
             
-            # Store in MongoDB
+        
             result = self.mongodb_collection.insert_one(event_data)
             
             logger.info(f"Event stored successfully: {event_data['eventId']}")
             
-            # Acknowledge message
+          
             ch.basic_ack(delivery_tag=method.delivery_tag)
             
         except json.JSONDecodeError as e:
             logger.error(f"Invalid JSON in message: {str(e)}")
-            # Reject and don't requeue malformed messages
+           
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
             
         except ValueError as e:
             logger.error(f"Validation error: {str(e)}")
-            # Reject and don't requeue invalid messages
+          
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
             
         except Exception as e:
             logger.error(f"Error processing event: {str(e)}")
-            # Reject and requeue for retry (could be temporary DB issue)
+           
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
     
     def start_consuming(self):
@@ -186,11 +186,10 @@ def main():
     consumer = EventConsumer()
     
     try:
-        # Connect to services
+       
         consumer.connect_rabbitmq()
         consumer.connect_mongodb()
-        
-        # Start consuming
+    
         consumer.start_consuming()
         
     except Exception as e:

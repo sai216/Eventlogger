@@ -6,7 +6,7 @@ import secrets
 security = HTTPBasic()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# In production, store these in environment variables or database
+# In production, we have to store these in environment variables 
 USERS = {
     "admin": pwd_context.hash("admin123"),  # username: admin, password: admin123
     "user": pwd_context.hash("user123")     # username: user, password: user123
